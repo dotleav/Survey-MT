@@ -8,16 +8,28 @@
   :root{
     --bg:#0f0d1f; --card:#1a1734; --line:#2e2857;
     --gold:#ff9d74; --gold2:#ff5f7e; --text:#f4f1ff; --muted:#a59fc8;
+    --err:#ff8a8a; --ok:#6ee7b7;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:radial-gradient(circle at top,#2a2255 0%,var(--bg) 60%) fixed;
-    color:var(--text);min-height:100vh;padding:24px 16px 80px;
+    color:var(--text);min-height:100vh;padding:20px 16px 80px;
   }
   .wrap{max-width:680px;margin:0 auto}
-  .progress{position:sticky;top:0;z-index:10;height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:20px}
-  .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .3s}
+  .topbar{
+    position:sticky;top:0;z-index:10;padding:10px 0 12px;
+    background:linear-gradient(180deg,rgba(15,13,31,.94) 65%,rgba(15,13,31,0));
+    backdrop-filter:blur(6px);
+  }
+  .progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+  .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .28s ease}
+  .progressMeta{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--muted);margin-top:6px;
+  }
+  .draftBadge{color:var(--ok);opacity:0;transition:opacity .25s}
+  .draftBadge.show{opacity:1}
   .hero{
     background:linear-gradient(135deg,#221d45,#171433);border:1px solid var(--line);
     border-top:6px solid var(--gold);border-radius:18px;padding:28px;margin-bottom:16px;
@@ -66,9 +78,18 @@
   .scale button:hover{border-color:var(--gold2)}
   .scale button.on{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a0a10;border-color:transparent}
   .scale-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
-  .err{color:#ff8a8a;font-size:13px;margin-top:10px;display:none}
+  input:focus-visible,textarea:focus-visible,button:focus-visible{
+    outline:2px solid var(--gold);outline-offset:2px;
+  }
+  .err{color:var(--err);font-size:13px;margin-top:10px;display:none}
   .card.invalid{border-color:#ff6b6b}
   .card.invalid .err{display:block}
+  .formBanner{
+    display:none;margin:12px 0 4px;padding:12px 14px;border-radius:12px;
+    border:1px solid #ff6b6b;background:rgba(255,107,107,.12);
+    color:var(--err);font-size:14px;line-height:1.45;
+  }
+  .formBanner.show{display:block}
   .submit{
     width:100%;margin-top:10px;padding:16px;border:none;border-radius:14px;cursor:pointer;
     background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a0a10;
@@ -77,10 +98,24 @@
   }
   .submit:hover{transform:translateY(-1px)}
   .submit:disabled{opacity:.6;cursor:wait}
-  .done{display:none;text-align:center;padding:50px 20px}
+  .resetLink{
+    display:block;margin:12px auto 0;background:none;border:none;
+    color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;
+  }
+  .resetLink:hover{color:var(--text)}
+  .done{
+    display:none;text-align:center;padding:50px 24px;margin-top:24px;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+  }
   .done .big{font-size:64px;margin-bottom:12px}
   .done h2{font-size:26px;margin-bottom:10px;color:var(--gold)}
-  .done p{color:var(--muted);line-height:1.6}
+  .done p{color:var(--muted);line-height:1.6;max-width:440px;margin:0 auto 24px}
+  .done .btnGhost{
+    padding:12px 20px;border-radius:12px;border:1px solid var(--line);
+    background:#14122b;color:var(--text);font:inherit;font-weight:600;cursor:pointer;
+    transition:border-color .15s;
+  }
+  .done .btnGhost:hover{border-color:var(--gold)}
   [hidden]{display:none!important}
   .sectionHead{margin:30px 4px 14px}
   .sectionHead h2{font-size:21px;color:var(--gold);margin-bottom:6px}
@@ -90,24 +125,33 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="progress"><span id="bar"></span></div>
+  <div class="topbar" id="topbar">
+    <div class="progress" role="progressbar" aria-label="Progres survei" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="bar"></span></div>
+    <div class="progressMeta">
+      <span id="progressText">0 pertanyaan terjawab</span>
+      <span class="draftBadge" id="draftBadge">Draft tersimpan</span>
+    </div>
+  </div>
 
   <div id="form-view">
     <div class="hero">
       <div class="logo">S</div>
       <h1>Survei <em>Soalin</em> &amp; <em>aka-ai</em></h1>
-      <p>Ada dua bagian: Soalin Regular dan plugin aka-ai. Jawab apa adanya, totalnya sekitar 5 menit.</p>
+      <p>Ada dua bagian: Soalin Regular dan plugin aka-ai. Jawab apa adanya, totalnya sekitar 5 menit. Jawaban otomatis tersimpan sebagai draft di browser ini sampai kamu kirim.</p>
       <p class="req"><b>*</b> Wajib diisi</p>
     </div>
     <div id="questions"></div>
-    <button class="submit" id="submit">Kirim Survei</button>
-    <div class="footer">Soalin & aka-ai · Makasih udah ikut ya</div>
+    <div class="formBanner" id="formBanner" role="alert"></div>
+    <button class="submit" id="submit" type="button">Kirim Survei</button>
+    <button class="resetLink" id="resetDraft" type="button">Kosongkan draft</button>
+    <div class="footer">Soalin &amp; aka-ai · Makasih udah ikut ya</div>
   </div>
 
-  <div class="done" id="done-view">
+  <div class="done" id="done-view" role="status" aria-live="polite">
     <div class="big">🎉</div>
     <h2>Makasih!</h2>
-    <p>Jawaban kamu sudah terkirim. Masukan kamu berarti banget buat pengembangan Soalin.</p>
+    <p>Jawaban kamu sudah terkirim. Masukan kamu berarti banget buat pengembangan Soalin dan plugin aka-ai.</p>
+    <button class="btnGhost" id="sendAnother" type="button">Isi survei lagi</button>
   </div>
 </div>
 
@@ -347,10 +391,31 @@ const INPUTS = QUESTIONS.filter(q => q.type !== "section");
 
 
 /* ============ RENDER ============ */
+const DRAFT_KEY = "survei-soalin-aka-draft-v1";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const answers = {};
 const container = document.getElementById("questions");
+const formBanner = document.getElementById("formBanner");
+const draftBadge = document.getElementById("draftBadge");
+let draftTimer = null;
 
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function showBanner(msg){
+  formBanner.textContent = msg || "";
+  formBanner.classList.toggle("show", Boolean(msg));
+}
+function saveDraft(){
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(answers));
+    draftBadge.classList.add("show");
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => draftBadge.classList.remove("show"), 1600);
+  } catch (_) {}
+}
+function clearDraft(){
+  try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+  draftBadge.classList.remove("show");
+}
 
 const CARDS = {};
 QUESTIONS.forEach((q) => {
@@ -361,14 +426,14 @@ QUESTIONS.forEach((q) => {
     container.appendChild(head);
     return;
   }
-  const card = document.createElement("div");
-  CARDS[q.id] = card;
-  card.className = "card";
-  card.dataset.id = q.id;
+  const cardEl = document.createElement("div");
+  CARDS[q.id] = cardEl;
+  cardEl.className = "card";
+  cardEl.dataset.id = q.id;
   let body = "";
 
   if (q.type === "text" || q.type === "email") {
-    body = `<input type="${q.type}" id="f-${q.id}" placeholder="${esc(q.placeholder||"")}">`;
+    body = `<input type="${q.type}" id="f-${q.id}" placeholder="${esc(q.placeholder||"")}" autocomplete="${q.type === "email" ? "email" : "name"}">`;
   } else if (q.type === "textarea") {
     body = `<textarea id="f-${q.id}" placeholder="${esc(q.placeholder||"")}"></textarea>`;
   } else if (q.type === "radio" || q.type === "checkbox") {
@@ -377,80 +442,176 @@ QUESTIONS.forEach((q) => {
     ).join("") + `</div>`;
   } else if (q.type === "scale") {
     const vals = []; for (let v = q.min; v <= q.max; v++) vals.push(v);
-    body = `<div class="scale">` + vals.map(v =>
-      `<button type="button" data-v="${v}">${v}</button>`).join("") + `</div>
+    body = `<div class="scale" role="radiogroup" aria-label="${esc(q.label)}">` + vals.map(v =>
+      `<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join("") + `</div>
       <div class="scale-labels"><span>${esc(q.minLabel)}</span><span>${esc(q.maxLabel)}</span></div>`;
   }
 
-  card.innerHTML = `
+  cardEl.innerHTML = `
     <div class="q-label">${esc(q.label)}${q.required ? '<span class="star">*</span>' : ""}</div>
     ${body}
     <div class="err">Pertanyaan ini wajib diisi.</div>`;
-  container.appendChild(card);
+  container.appendChild(cardEl);
 
   if (q.type === "text" || q.type === "email" || q.type === "textarea") {
-    card.querySelector("input,textarea").addEventListener("input", e => setAnswer(q.id, e.target.value.trim()));
+    cardEl.querySelector("input,textarea").addEventListener("input", e => setAnswer(q.id, e.target.value.trim()));
   } else if (q.type === "radio") {
-    card.querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => setAnswer(q.id, e.target.value)));
+    cardEl.querySelectorAll("input").forEach(inp => inp.addEventListener("change", e => setAnswer(q.id, e.target.value)));
   } else if (q.type === "checkbox") {
-    card.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
-      const checked = [...card.querySelectorAll("input:checked")].map(x => x.value);
+    cardEl.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
+      const checked = [...cardEl.querySelectorAll("input:checked")].map(x => x.value);
       setAnswer(q.id, checked.join(", "));
     }));
   } else if (q.type === "scale") {
-    card.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-      card.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+    cardEl.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      cardEl.querySelectorAll("button").forEach(x => {
+        x.classList.remove("on");
+        x.setAttribute("aria-pressed", "false");
+      });
       b.classList.add("on");
+      b.setAttribute("aria-pressed", "true");
       setAnswer(q.id, b.dataset.v);
     }));
   }
 });
 
-updateVisibility();
+function card(id){ return CARDS[id]; }
+function setCardError(q, msg){
+  const el = card(q.id);
+  const errEl = el.querySelector(".err");
+  if (msg) {
+    errEl.textContent = msg;
+    el.classList.add("invalid");
+  } else {
+    el.classList.remove("invalid");
+    errEl.textContent = "Pertanyaan ini wajib diisi.";
+  }
+}
 
 function setAnswer(id, value){
   answers[id] = value;
-  card(id)?.classList.remove("invalid");
+  const q = INPUTS.find(x => x.id === id);
+  if (q) setCardError(q, "");
+  showBanner("");
   updateVisibility();
   updateProgress();
+  saveDraft();
 }
 function updateVisibility(){
   INPUTS.forEach(q => {
     if (!q.showIf) return;
-    const picked = (answers[q.showIf.id] || "").split(", ");
+    const picked = (answers[q.showIf.id] || "").split(", ").filter(Boolean);
     CARDS[q.id].hidden = !picked.includes(q.showIf.value);
   });
 }
-function card(id){ return container.querySelector(`.card[data-id="${id}"]`); }
-
 function updateProgress(){
-  const total = INPUTS.length;
-  const filled = INPUTS.filter(q => answers[q.id] !== undefined && answers[q.id] !== "").length;
-  document.getElementById("bar").style.width = (filled / total * 100) + "%";
+  const visible = INPUTS.filter(q => !CARDS[q.id].hidden);
+  const filled = visible.filter(q => answers[q.id] !== undefined && answers[q.id] !== "").length;
+  const pct = visible.length ? Math.round(filled / visible.length * 100) : 0;
+  document.getElementById("bar").style.width = pct + "%";
+  document.querySelector(".progress").setAttribute("aria-valuenow", String(pct));
+  document.getElementById("progressText").textContent = `${filled} / ${visible.length} terjawab (${pct}%)`;
 }
+function restoreDraft(){
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (_) {}
+  if (!saved || typeof saved !== "object") return;
+  INPUTS.forEach(q => {
+    const val = saved[q.id];
+    if (val === undefined || val === null || val === "") return;
+    answers[q.id] = String(val);
+    const el = card(q.id);
+    if (q.type === "text" || q.type === "email" || q.type === "textarea") {
+      el.querySelector("input,textarea").value = answers[q.id];
+    } else if (q.type === "radio") {
+      el.querySelectorAll("input").forEach(inp => { inp.checked = (inp.value === answers[q.id]); });
+    } else if (q.type === "checkbox") {
+      const picked = answers[q.id].split(", ");
+      el.querySelectorAll("input").forEach(inp => { inp.checked = picked.includes(inp.value); });
+    } else if (q.type === "scale") {
+      el.querySelectorAll("button").forEach(b => {
+        const on = (b.dataset.v === answers[q.id]);
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }
+  });
+}
+function resetForm(){
+  INPUTS.forEach(q => {
+    delete answers[q.id];
+    const el = card(q.id);
+    setCardError(q, "");
+    if (q.type === "text" || q.type === "email" || q.type === "textarea") {
+      el.querySelector("input,textarea").value = "";
+    } else if (q.type === "radio" || q.type === "checkbox") {
+      el.querySelectorAll("input").forEach(inp => { inp.checked = false; });
+    } else if (q.type === "scale") {
+      el.querySelectorAll("button").forEach(b => {
+        b.classList.remove("on");
+        b.setAttribute("aria-pressed", "false");
+      });
+    }
+  });
+  showBanner("");
+  clearDraft();
+  updateVisibility();
+  updateProgress();
+}
+
+restoreDraft();
+updateVisibility();
+updateProgress();
+
+/* ============ RESET & ULANG ============ */
+document.getElementById("resetDraft").addEventListener("click", () => {
+  if (!INPUTS.some(q => answers[q.id])) return;
+  resetForm();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+document.getElementById("sendAnother").addEventListener("click", () => {
+  resetForm();
+  document.getElementById("done-view").style.display = "none";
+  document.getElementById("form-view").style.display = "block";
+  document.getElementById("topbar").style.display = "block";
+  window.scrollTo({top:0, behavior:"smooth"});
+});
 
 /* ============ KIRIM ============ */
 document.getElementById("submit").addEventListener("click", async () => {
-  let ok = true, first = null;
+  let ok = true, first = null, missingCount = 0;
   INPUTS.forEach(q => {
-    if (!CARDS[q.id].hidden && q.required && !answers[q.id]) {
-      card(q.id).classList.add("invalid");
+    if (CARDS[q.id].hidden) return;
+    if (q.required && !answers[q.id]) {
+      setCardError(q, "Pertanyaan ini wajib diisi.");
+      if (!first) first = card(q.id);
+      missingCount++;
+      ok = false;
+    } else if (q.type === "email" && answers[q.id] && !EMAIL_RE.test(answers[q.id])) {
+      setCardError(q, "Format email belum valid (contoh: nama@email.com).");
       if (!first) first = card(q.id);
       ok = false;
     }
   });
-  if (!ok) { first.scrollIntoView({behavior:"smooth", block:"center"}); return; }
+  if (!ok) {
+    showBanner(missingCount ? `Ada ${missingCount} pertanyaan wajib yang belum diisi.` : "Cek lagi kolom yang ditandai merah.");
+    first.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
 
   if (SCRIPT_URL.startsWith("GANTI")) {
-    alert("SCRIPT_URL belum diisi. Lihat panduan setup.");
+    showBanner("SCRIPT_URL belum diisi. Lihat panduan setup.");
     return;
   }
 
   const btn = document.getElementById("submit");
   btn.disabled = true; btn.textContent = "Mengirim...";
+  showBanner("");
 
   const payload = {timestamp: new Date().toISOString(), survei: "survei-soalin-aka"};
-  INPUTS.forEach(q => payload[q.id] = answers[q.id] ?? "");
+  INPUTS.forEach(q => {
+    payload[q.id] = CARDS[q.id].hidden ? "" : (answers[q.id] ?? "");
+  });
 
   try {
     // no-cors: Apps Script tidak mengirim header CORS, data tetap masuk ke Sheet
@@ -460,11 +621,13 @@ document.getElementById("submit").addEventListener("click", async () => {
       headers: {"Content-Type": "text/plain;charset=utf-8"},
       body: JSON.stringify(payload)
     });
+    clearDraft();
+    document.getElementById("topbar").style.display = "none";
     document.getElementById("form-view").style.display = "none";
     document.getElementById("done-view").style.display = "block";
     window.scrollTo({top:0, behavior:"smooth"});
   } catch (err) {
-    alert("Gagal mengirim. Cek koneksi kamu lalu coba lagi.");
+    showBanner("Gagal mengirim. Cek koneksi kamu lalu coba lagi (draft tetap aman tersimpan).");
     btn.disabled = false; btn.textContent = "Kirim Survei";
   }
 });
